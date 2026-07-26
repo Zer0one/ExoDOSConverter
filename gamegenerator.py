@@ -1,4 +1,5 @@
 import os
+import io
 import util
 import shutil
 import ntpath
@@ -9,6 +10,18 @@ from mapping import Mapping
 
 
 # contains all data and conf about generating a given game
+def openDosBatch(path):
+    with open(path, 'rb') as dosboxbat:
+        data = dosboxbat.read()
+
+    try:
+        text = data.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = data.decode('cp1252')
+
+    return io.StringIO(text)
+
+
 class GameGenerator:
 
     def __init__(self, game, gameDir, genre, outputDir, collectionVersion, useLongFolderNames, useGenreSubFolders, metadata, conversionType,
@@ -228,10 +241,7 @@ class GameGenerator:
         dosboxcfgpath = os.path.join(self.getLocalGameOutputDir(), 'dosbox.cfg')
         dosboxbatpath = os.path.join(self.getLocalGameOutputDir(), 'dosbox.bat')
         dosboxcfg = open(dosboxcfgpath, 'r', encoding='utf-8')
-        try:
-            dosboxbat = open(dosboxbatpath, 'r', encoding='cp1252')
-        except UnicodeDecodeError:
-            dosboxbat = open(dosboxbatpath, 'r', encoding='utf-8', errors='replace')
+        dosboxbat = openDosBatch(dosboxbatpath)
         dosboxconf = open(os.path.join(self.getLocalGameOutputDir(), 'dosbox.conf'), 'w', encoding='utf-8')
         dosboxcfglines = list(map(lambda l: l.rstrip(' \r\n'), dosboxcfg.readlines()))
         dosboxcfglines = dosboxcfglines[:dosboxcfglines.index('[autoexec]')]

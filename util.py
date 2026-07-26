@@ -8,8 +8,6 @@ from PIL import Image
 import requests
 import urllib.request
 import urllib.parse
-import urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 GUIString = collections.namedtuple('GUIString', 'id label help order')
 
@@ -237,11 +235,17 @@ def downloadTorrent(gameZip, gameZipPath, exoCollectionDir, logger):
 
 
 def downloadZip(gameZip, gameZipPath, logger):
+    allowInsecureTls = os.environ.get('EXODOS_ALLOW_INSECURE_TLS') == '1'
+    if allowInsecureTls:
+        logger.log(
+            '  <WARNING> TLS certificate verification disabled by EXODOS_ALLOW_INSECURE_TLS=1',
+            logger.WARNING)
+
     response = requests.get(
         theEyeUrl + '/' + urllib.parse.quote(gameZip),
         stream=True,
         headers={'User-agent': 'Mozilla/5.0'},
-        verify=False
+        verify=not allowInsecureTls
     )
     if response.status_code == 200:
         totalSize = int(response.headers.get('content-length'))
